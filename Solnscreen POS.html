@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Sol'n Screen POS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#1a1a2e;--gold:#c9a84c;--goldlt:#e8d5a0;
+  --cream:#faf8f2;--white:#fff;
+  --green:#2d7a4f;--red:#c0392b;--blue:#2563eb;--purple:#7c3aed;
+  --gray:#6b7280;--border:#e5e0d5;--sh:0 2px 12px rgba(26,26,46,.10)
+}
+body{font-family:'Helvetica Neue',Arial,sans-serif;background:var(--cream);color:var(--ink);font-size:15px;min-height:100vh}
+.topbar{background:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 14px;height:52px;position:sticky;top:0;z-index:100}
+.brand{font-size:16px;font-weight:700;color:var(--gold);letter-spacing:1px}
+.brand span{color:#fff;font-weight:300}
+.navtabs{display:flex;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ntab{background:none;border:none;color:rgba(255,255,255,.6);padding:6px 9px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.ntab.on{background:var(--gold);color:var(--ink)}
+.pg{display:none;padding:14px;max-width:900px;margin:0 auto}
+.pg.on{display:block}
+.card{background:var(--white);border-radius:12px;box-shadow:var(--sh);padding:16px;margin-bottom:12px}
+.ctitle{font-size:12px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.ctitle::before{content:'';display:inline-block;width:3px;height:13px;background:var(--gold);border-radius:2px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.g1{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label{font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.4px}
+.fld input,.fld select,.fld textarea{border:1.5px solid var(--border);border-radius:8px;padding:9px 10px;font-size:14px;color:var(--ink);background:var(--cream);outline:none;-webkit-appearance:none;width:100%}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--gold);background:var(--white)}
+.hint{font-size:10px;color:var(--gray);font-style:italic;margin-top:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;-webkit-tap-highlight-color:transparent}
+.btn-gold{background:var(--gold);color:var(--ink)}
+.btn-green{background:var(--green);color:#fff}
+.btn-red{background:var(--red);color:#fff}
+.btn-out{background:none;border:1.5px solid var(--gold);color:var(--gold)}
+.btn-gray{background:#f0ede7;color:var(--gray);border:1.5px solid var(--border)}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-sm{padding:5px 9px;font-size:11px;border-radius:6px}
+.btn-full{width:100%;padding:13px;font-size:15px;margin-bottom:16px}
+.lnk{background:none;border:none;color:var(--purple);font-size:11px;text-decoration:underline;cursor:pointer;padding:0}
+
+/* LINE ITEMS */
+.li-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px}
+.li-table th{background:var(--ink);color:var(--gold);padding:8px 9px;text-align:left;font-size:11px;font-weight:600}
+.li-table th:first-child{border-radius:6px 0 0 0}
+.li-table th:last-child{border-radius:0 6px 0 0;text-align:center}
+.li-table td{padding:7px 9px;border-bottom:1px solid var(--border);vertical-align:middle}
+.li-table td input{border:1px solid var(--border);border-radius:6px;padding:5px 7px;font-size:13px;color:var(--ink);background:var(--cream);outline:none;-webkit-appearance:none;width:100%}
+.li-table td input:focus{border-color:var(--gold);background:var(--white)}
+.li-table tr:last-child td{border-bottom:none}
+.li-cat{display:inline-block;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600}
+.li-cat.glass{background:#dbeafe;color:var(--blue)}
+.li-cat.lid{background:#ede9fe;color:var(--purple)}
+.li-cat.block{background:#fef3c7;color:#92400e}
+.li-cat.screen{background:#d1fae5;color:var(--green)}
+.li-cat.other{background:#f3f4f6;color:var(--gray)}
+.li-cat.design{background:#fce7f3;color:#be185d}
+
+/* ADD ITEM PANEL */
+.add-panel{background:#f8f6ff;border:1.5px dashed var(--purple);border-radius:10px;padding:14px;margin-bottom:12px}
+.add-panel h4{font-size:12px;font-weight:700;color:var(--purple);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+.cat-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);background:var(--white);color:var(--gray);font-size:12px;cursor:pointer;font-weight:500;-webkit-tap-highlight-color:transparent}
+.chip.on{border-color:var(--gold);background:var(--gold);color:var(--ink)}
+
+/* SUMMARY */
+.sumbox{background:linear-gradient(135deg,#1a1a2e,#2c2c50);color:#fff;border-radius:12px;padding:16px;margin-bottom:12px}
+.sumbox h3{font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px}
+.sr{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}
+.sr:last-child{border-bottom:none}
+.sr.big{font-size:16px;font-weight:700;color:var(--gold);padding-top:7px}
+.sr.pos{color:#6ee7b7}
+.sr.neg{color:#fca5a5}
+.slbl{color:rgba(255,255,255,.65)}
+.disc-row{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border-radius:8px;padding:8px 10px;margin:6px 0}
+.disc-row label{color:rgba(255,255,255,.7);font-size:12px;white-space:nowrap}
+.disc-row input{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:5px 8px;font-size:13px;color:#fff;width:85px;outline:none;-webkit-appearance:none}
+.disc-row select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:5px 8px;font-size:13px;color:#fff;outline:none;-webkit-appearance:none}
+
+/* STATS */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.scard{background:var(--white);border-radius:10px;padding:13px;box-shadow:var(--sh);border-left:4px solid var(--gold)}
+.scard.g{border-left-color:var(--green)}
+.scard.r{border-left-color:var(--red)}
+.scard.b{border-left-color:var(--blue)}
+.slabel{font-size:10px;color:var(--gray);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+.sval{font-size:18px;font-weight:700;color:var(--ink)}
+.ssub{font-size:11px;color:var(--gray);margin-top:2px}
+
+/* HISTORY */
+.hitem{border:1.5px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;background:var(--white)}
+.hhead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.hname{font-size:14px;font-weight:700}
+.hmeta{font-size:11px;color:var(--gray)}
+.hrow{display:flex;justify-content:space-between;font-size:12px;padding:2px 0}
+
+/* LEDGER */
+.litem{display:flex;align-items:center;gap:10px;background:var(--white);border:1.5px solid var(--border);border-radius:10px;padding:11px;margin-bottom:8px}
+.lico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.lico.inc{background:#d1fae5}
+.lico.exp{background:#fee2e2}
+.lbody{flex:1;min-width:0}
+.lname{font-size:14px;font-weight:600}
+.lmeta{font-size:11px;color:var(--gray);margin-top:2px}
+.lamt{font-size:14px;font-weight:700;flex-shrink:0}
+.lamt.inc{color:var(--green)}
+.lamt.exp{color:var(--red)}
+
+/* MODAL */
+.overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:16px}
+.overlay.on{display:flex}
+.modal{background:var(--white);border-radius:16px;padding:20px;width:100%;max-width:460px;max-height:88vh;overflow-y:auto}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:13px}
+.mact{display:flex;gap:9px;justify-content:flex-end;margin-top:16px}
+
+/* TOGGLE */
+.tgrp{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.tbtn{padding:7px 13px;border-radius:20px;border:1.5px solid var(--border);background:var(--white);color:var(--gray);font-size:12px;cursor:pointer;font-weight:500}
+.tbtn.on{border-color:var(--gold);background:var(--gold);color:var(--ink)}
+
+/* FILTER BAR */
+.fbar{display:flex;overflow:hidden;border-radius:9px;border:1.5px solid var(--border)}
+.fbtn{flex:1;padding:8px 4px;text-align:center;font-size:12px;font-weight:600;cursor:pointer;background:var(--white);color:var(--gray);border:none}
+.fbtn.fon-all{background:var(--ink);color:var(--gold)}
+.fbtn.fon-inc{background:var(--green);color:#fff}
+.fbtn.fon-exp{background:var(--red);color:#fff}
+
+/* RECEIPT */
+.rsel{background:var(--cream);border:1.5px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.rsel:hover{border-color:var(--gold)}
+.rsel.on{border-color:var(--gold);background:#fffbef}
+.rsname{font-size:14px;font-weight:600}
+.rsmeta{font-size:11px;color:var(--gray);margin-top:2px}
+.rsamt{font-size:14px;font-weight:700;color:var(--green);flex-shrink:0;margin-left:10px}
+.rcpt-wrap{border:1.5px solid var(--border);border-radius:10px;padding:20px;background:var(--white)}
+.rcpt{font-family:'Helvetica Neue',Arial,sans-serif;font-size:13px;color:#000;max-width:380px;margin:0 auto}
+.rcpt-center{text-align:center}
+.rcpt-brand{font-size:22px;font-weight:800;letter-spacing:2px;color:#1a1a2e}
+.rcpt-sub{font-size:11px;color:#6b7280;margin-top:3px}
+.rcpt-hr{border:none;border-top:1.5px dashed #ccc;margin:10px 0}
+.rcpt-row{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
+.rcpt-row.bold{font-weight:700}
+.rcpt-row.total{font-size:16px;font-weight:800;border-top:2px solid #1a1a2e;padding-top:8px;margin-top:4px}
+.rcpt-row.disc{color:#c0392b}
+.rcpt-footer{text-align:center;font-size:11px;color:#6b7280;margin-top:14px;line-height:1.6}
+.rcpt-no{font-size:10px;color:#9ca3af;text-align:right;margin-top:6px}
+
+/* WARN/TIP */
+.warn{background:#fff7ed;border:1.5px solid #fed7aa;border-radius:8px;padding:9px 12px;font-size:12px;color:#92400e;margin-bottom:10px}
+.tip{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:8px;padding:9px 12px;font-size:12px;color:#166534;margin-top:10px}
+
+/* TABLE */
+.twrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{background:var(--ink);color:var(--gold);padding:8px 9px;text-align:left;font-size:10px;text-transform:uppercase}
+.tbl th:first-child{border-radius:6px 0 0 0}
+.tbl th:last-child{border-radius:0 6px 0 0}
+.tbl td{padding:8px 9px;border-bottom:1px solid var(--border)}
+
+/* BADGE */
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:600}
+.bg-g{background:#d1fae5;color:var(--green)}
+
+/* EMPTY */
+.empty{text-align:center;padding:30px 20px;color:var(--gray)}
+.empty .ico{font-size:32px;margin-bottom:8px}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.sh h2{font-size:18px;font-weight:700}
+.toast{position:fixed;top:62px;right:14px;padding:10px 16px;border-radius:9px;font-weight:600;font-size:13px;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,.15);transform:translateX(130%);transition:transform .3s}
+.toast.on{transform:translateX(0)}
+.toast.ok{background:var(--green);color:#fff}
+.toast.err{background:var(--red);color:#fff}
+
+@media print{
+  .topbar,.navtabs,.no-print,#toast{display:none!important}
+  .pg{display:none!important}
+  #print-zone{display:block!important}
+}
+#print-zone{display:none}
+@media(max-width:580px){.g3{grid-template-columns:1fr 1fr}.sgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:400px){.g2,.g3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">Sol'n<span> Screen</span></div>
+  <div class="navtabs">
+    <button class="ntab on"  onclick="goPage('order')">+ ออเดอร์</button>
+    <button class="ntab"     onclick="goPage('ledger')">&#x1F4B0; รายรับ-จ่าย</button>
+    <button class="ntab"     onclick="goPage('history')">ประวัติ</button>
+    <button class="ntab"     onclick="goPage('report')">รายงาน</button>
+    <button class="ntab"     onclick="goPage('receipt')">&#x1F9FE; ใบเสร็จ</button>
+    <button class="ntab"     onclick="goPage('settings')">&#x2699; ตั้งค่า</button>
+  </div>
+</div>
+
+<!-- ===== ORDER PAGE ===== -->
+<div id="pg-order" class="pg on">
+  <div class="sh"><h2>บันทึกออเดอร์</h2></div>
+
+  <div class="card">
+    <div class="ctitle">ข้อมูลลูกค้า</div>
+    <div class="g2">
+      <div class="fld"><label>ชื่อลูกค้า</label><input type="text" id="o-name" placeholder="ชื่อ / ร้าน"></div>
+      <div class="fld"><label>วันที่</label><input type="date" id="o-date"></div>
+    </div>
+    <div class="g2">
+      <div class="fld">
+        <label>สถานะลูกค้า</label>
+        <select id="o-status">
+          <option value="new">ลูกค้าใหม่</option>
+          <option value="old">ลูกค้าเก่า</option>
+        </select>
+      </div>
+      <div class="fld"><label>หมายเหตุ</label><input type="text" id="o-note" placeholder="หมายเหตุ"></div>
+    </div>
+  </div>
+
+  <!-- LINE ITEMS -->
+  <div class="card">
+    <div class="ctitle" style="justify-content:space-between">
+      <span>รายการสินค้า/บริการ</span>
+      <button class="btn btn-gold btn-sm" onclick="toggleAddPanel()">+ เพิ่มรายการ</button>
+    </div>
+
+    <!-- ADD PANEL -->
+    <div class="add-panel" id="add-panel" style="display:none">
+      <h4>&#x2795; เพิ่มรายการ</h4>
+      <div class="cat-chips" id="cat-chips"></div>
+      <div class="g3">
+        <div class="fld"><label>ชื่อรายการ</label><input type="text" id="ap-name" placeholder="เช่น แก้ว PET 16oz"></div>
+        <div class="fld"><label>จำนวน</label><input type="number" id="ap-qty" value="1000" min="1" oninput="apAutoPrice()"></div>
+        <div class="fld"><label>หน่วย</label><input type="text" id="ap-unit" value="ใบ" placeholder="ใบ / ชุด / ชิ้น"></div>
+      </div>
+      <div class="g3">
+        <div class="fld">
+          <label>ราคาขาย/หน่วย (฿)</label>
+          <input type="number" id="ap-sell" step="0.01" value="0" oninput="apCalc()">
+          <div class="hint" id="ap-sell-hint"></div>
+        </div>
+        <div class="fld">
+          <label>ต้นทุน/หน่วย (฿)</label>
+          <input type="number" id="ap-cost" step="0.01" value="0" oninput="apCalc()">
+          <div class="hint" id="ap-cost-hint"></div>
+        </div>
+        <div class="fld">
+          <label>รวม (ขาย / ต้นทุน)</label>
+          <div id="ap-total" style="padding:9px 10px;font-size:13px;font-weight:600;color:var(--green)">฿0 / ฿0</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-gray btn-sm" onclick="toggleAddPanel()">ยกเลิก</button>
+        <button class="btn btn-green btn-sm" onclick="addLineItem()">&#x2713; เพิ่มรายการนี้</button>
+      </div>
+    </div>
+
+    <!-- ITEMS TABLE -->
+    <div id="li-area">
+      <div class="empty" id="li-empty"><div class="ico">&#x1F6D2;</div><p>ยังไม่มีรายการ — กด "+ เพิ่มรายการ"</p></div>
+      <table class="li-table" id="li-table" style="display:none">
+        <thead>
+          <tr>
+            <th>รายการ</th>
+            <th>จำนวน</th>
+            <th>ราคาขาย</th>
+            <th>ต้นทุน</th>
+            <th style="text-align:center">ลบ</th>
+          </tr>
+        </thead>
+        <tbody id="li-tbody"></tbody>
+        <tfoot id="li-tfoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="sumbox" id="sumbox">
+    <h3>สรุปออเดอร์</h3>
+    <div id="sum-lines"></div>
+    <div class="disc-row">
+      <label>ส่วนลด:</label>
+      <input type="number" id="disc-amt" value="0" min="0" oninput="calcSum()" placeholder="0">
+      <select id="disc-type" onchange="calcSum()">
+        <option value="baht">฿</option>
+        <option value="pct">%</option>
+      </select>
+      <span id="disc-show" style="color:#fde68a;font-size:12px;margin-left:4px"></span>
+    </div>
+    <div class="sr big"><span>รายรับสุทธิ</span><span id="s-rev">฿0.00</span></div>
+    <div style="height:5px"></div>
+    <div class="sr"><span class="slbl">ต้นทุนรวม</span><span id="s-tc" style="color:#fca5a5">฿0.00</span></div>
+    <div class="sr" id="s-profrow"><span>กำไร / ขาดทุน</span><span id="s-prof">฿0.00</span></div>
+    <div class="sr"><span class="slbl">% กำไร</span><span id="s-pct">0%</span></div>
+  </div>
+
+  <button class="btn btn-green btn-full" onclick="saveOrder()">&#x1F4BE; บันทึกออเดอร์</button>
+</div>
+
+<!-- ===== LEDGER PAGE ===== -->
+<div id="pg-ledger" class="pg">
+  <div class="sh">
+    <h2>&#x1F4B0; รายรับ-รายจ่าย</h2>
+    <button class="btn btn-gold btn-sm" onclick="openLM(null)">+ เพิ่มรายการ</button>
+  </div>
+  <div class="sgrid" id="l-stats"></div>
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+    <input type="month" id="l-month" onchange="renderL()" style="border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;background:var(--white);outline:none;-webkit-appearance:none">
+    <div class="fbar" style="flex:1;min-width:200px">
+      <button class="fbtn fon-all" id="fb-all" onclick="setLF('all')">ทั้งหมด</button>
+      <button class="fbtn" id="fb-inc" onclick="setLF('income')">รายรับ</button>
+      <button class="fbtn" id="fb-exp" onclick="setLF('expense')">รายจ่าย</button>
+    </div>
+  </div>
+  <div id="l-list"></div>
+</div>
+
+<!-- ===== HISTORY PAGE ===== -->
+<div id="pg-history" class="pg">
+  <div class="sh">
+    <h2>ประวัติออเดอร์</h2>
+    <div style="display:flex;gap:7px;align-items:center">
+      <input type="month" id="h-month" onchange="renderH()" style="border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;background:var(--white);outline:none;-webkit-appearance:none">
+      <button class="btn btn-red btn-sm" onclick="clearOrders()">&#x1F5D1;</button>
+    </div>
+  </div>
+  <div id="h-list"></div>
+</div>
+
+<!-- ===== REPORT PAGE ===== -->
+<div id="pg-report" class="pg">
+  <div class="sh"><h2>รายงาน</h2></div>
+  <div class="tgrp">
+    <button class="tbtn on" id="rb-day" onclick="switchR('day')">รายวัน</button>
+    <button class="tbtn" id="rb-month" onclick="switchR('month')">รายเดือน</button>
+  </div>
+  <div id="r-day">
+    <div class="fld" style="margin-bottom:12px;max-width:185px">
+      <label>เลือกวันที่</label>
+      <input type="date" id="r-ddate" onchange="renderRDay()" style="border:1.5px solid var(--border);border-radius:8px;padding:9px 10px;font-size:14px;background:var(--white);outline:none;-webkit-appearance:none">
+    </div>
+    <div id="r-dcontent"></div>
+  </div>
+  <div id="r-month" style="display:none">
+    <div class="fld" style="margin-bottom:12px;max-width:185px">
+      <label>เลือกเดือน</label>
+      <input type="month" id="r-mdate" onchange="renderRMonth()" style="border:1.5px solid var(--border);border-radius:8px;padding:9px 10px;font-size:14px;background:var(--white);outline:none;-webkit-appearance:none">
+    </div>
+    <div id="r-mcontent"></div>
+  </div>
+</div>
+
+<!-- ===== RECEIPT PAGE ===== -->
+<div id="pg-receipt" class="pg">
+  <div class="sh"><h2>&#x1F9FE; ออกใบเสร็จ</h2></div>
+  <div class="card">
+    <div class="ctitle">เลือกออเดอร์</div>
+    <div class="g2" style="margin-bottom:10px">
+      <div class="fld"><label>กรองเดือน</label><input type="month" id="rc-month" onchange="renderRcList()" style="border:1.5px solid var(--border);border-radius:8px;padding:9px 10px;font-size:14px;background:var(--cream);outline:none;-webkit-appearance:none"></div>
+      <div class="fld"><label>ค้นหาลูกค้า</label><input type="text" id="rc-search" placeholder="พิมพ์ชื่อ..." oninput="renderRcList()"></div>
+    </div>
+    <div id="rc-list"></div>
+  </div>
+  <div id="rc-editor" style="display:none">
+    <div class="card">
+      <div class="ctitle">ข้อมูลในใบเสร็จ</div>
+      <div class="g2">
+        <div class="fld"><label>ชื่อผู้ซื้อ</label><input type="text" id="rc-buyer" oninput="buildRcpt()"></div>
+        <div class="fld"><label>เบอร์โทร</label><input type="text" id="rc-phone" placeholder="(ไม่บังคับ)" oninput="buildRcpt()"></div>
+      </div>
+      <div class="g1"><div class="fld"><label>หมายเหตุในใบเสร็จ</label><input type="text" id="rc-remark" placeholder="เช่น มัดจำ 50%, ชำระเต็มจำนวน..." oninput="buildRcpt()"></div></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">ตัวอย่างใบเสร็จ</div>
+      <div class="rcpt-wrap" id="rc-preview"></div>
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn btn-gold" style="flex:1" onclick="doPrint()">&#x1F5A8; พิมพ์ใบเสร็จ</button>
+        <button class="btn btn-gray btn-sm" onclick="closeRcEditor()">&#x2715; ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SETTINGS PAGE ===== -->
+<div id="pg-settings" class="pg">
+  <div class="sh"><h2>&#x2699; ตั้งค่า</h2></div>
+  <div class="card">
+    <div class="ctitle">ราคาแก้วอ้างอิง (฿/ใบ) — ใช้เป็นค่าตั้งต้นอัตโนมัติ</div>
+    <div id="price-settings"></div>
+    <button class="btn btn-gold" style="margin-top:10px" onclick="savePrices()">&#x1F4BE; บันทึกราคา</button>
+  </div>
+  <div class="card">
+    <div class="ctitle">ต้นทุนบล็อก/ออกแบบ</div>
+    <div class="g2">
+      <div class="fld"><label>ต้นทุนบล็อก (฿)</label><input type="number" id="cfg-block" value="900"></div>
+      <div class="fld"><label>ต้นทุนออกแบบ (฿)</label><input type="number" id="cfg-design" value="300"></div>
+    </div>
+    <div class="g2">
+      <div class="fld"><label>ราคาขายบล็อก (฿)</label><input type="number" id="cfg-block-sell" value="1500"></div>
+      <div class="fld"><label>ราคาขายออกแบบ (฿)</label><input type="number" id="cfg-design-sell" value="1000"></div>
+    </div>
+    <button class="btn btn-gold" style="margin-top:10px" onclick="saveCfg()">&#x1F4BE; บันทึกตั้งค่า</button>
+  </div>
+  <div class="card">
+    <div class="ctitle">หมวดหมู่รายจ่าย</div>
+    <div id="cat-area"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <input type="text" id="new-cat" placeholder="หมวดหมู่ใหม่" style="flex:1;border:1.5px solid var(--border);border-radius:8px;padding:9px 10px;font-size:14px;background:var(--cream);outline:none">
+      <button class="btn btn-gold" onclick="addCat()">+ เพิ่ม</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle">สำรองข้อมูล</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-out" onclick="exportD()">&#x1F4E4; ส่งออก JSON</button>
+      <button class="btn btn-gray" onclick="document.getElementById('imp').click()">&#x1F4E5; นำเข้า JSON</button>
+      <input type="file" id="imp" accept=".json" style="display:none" onchange="importD(event)">
+    </div>
+  </div>
+</div>
+
+<!-- ===== LEDGER MODAL ===== -->
+<div class="overlay" id="l-modal">
+  <div class="modal">
+    <h3 id="l-mtitle">+ เพิ่มรายการ</h3>
+    <div class="fbar" style="margin-bottom:13px">
+      <button class="fbtn" id="lm-inc" onclick="setMT('income')">&#x1F4B9; รายรับ</button>
+      <button class="fbtn" id="lm-exp" onclick="setMT('expense')">&#x1F4B8; รายจ่าย</button>
+    </div>
+    <div class="g1"><div class="fld"><label>ชื่อรายการ</label><input type="text" id="lm-name" placeholder="เช่น ซื้อแก้ว PP 16oz, รับค่างาน..."></div></div>
+    <div class="g2">
+      <div class="fld"><label>จำนวนเงิน (฿)</label><input type="number" id="lm-amt" value="0" min="0"></div>
+      <div class="fld"><label>วันที่</label><input type="date" id="lm-date"></div>
+    </div>
+    <div class="g1"><div class="fld"><label>หมวดหมู่</label><select id="lm-cat"></select></div></div>
+    <div class="g1"><div class="fld"><label>หมายเหตุ</label><input type="text" id="lm-note" placeholder="หมายเหตุ"></div></div>
+    <div class="mact">
+      <button class="btn btn-gray" onclick="closeLM()">ยกเลิก</button>
+      <button class="btn btn-green" onclick="saveL()">&#x1F4BE; บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<div id="print-zone"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DEFAULT DATA
+// ============================================================
+var DP = {
+  PET12: {name:'PET 12oz ปาก 95มม.',sell:{1000:2.93,3000:2.63,5000:2.53,10000:2.33},cost:{1000:2.93,3000:2.63,5000:2.53,10000:2.33}},
+  PET14: {name:'PET 14oz ปาก 95มม.',sell:{1000:3.10,3000:2.80,5000:2.70,10000:2.50},cost:{1000:3.10,3000:2.80,5000:2.70,10000:2.50}},
+  P98_16:{name:'PET 16oz ปาก 98มม.',sell:{1000:2.70,3000:2.40,5000:2.30,10000:2.10},cost:{1000:1.15,3000:1.15,5000:1.15,10000:1.15}},
+  P98_20:{name:'PET 20oz ปาก 98มม.',sell:{1000:2.85,3000:2.55,5000:2.45,10000:2.25},cost:{1000:1.33,3000:1.33,5000:1.33,10000:1.33}},
+  P98_22:{name:'PET 22oz ปาก 98มม.',sell:{1000:2.90,3000:2.60,5000:2.50,10000:2.30},cost:{1000:1.43,3000:1.43,5000:1.43,10000:1.43}},
+  PP_16: {name:'PP 16oz ปาก 95มม.', sell:{1000:2.10,3000:1.80,5000:1.70,10000:1.50},cost:{1000:0.80,3000:0.80,5000:0.80,10000:0.80}},
+  PP_20: {name:'PP 20oz ปาก 95มม.', sell:{1000:2.20,3000:1.90,5000:1.80,10000:1.60},cost:{1000:0.80,3000:0.80,5000:0.80,10000:0.80}},
+  PP_22: {name:'PP 22oz ปาก 95มม.', sell:{1000:2.25,3000:1.95,5000:1.85,10000:1.65},cost:{1000:0.82,3000:0.82,5000:0.82,10000:0.82}},
+  FC16:  {name:'PET FC-16 + ฝา (โปร)',sell:{1000:3.00,3000:2.85,5000:2.75,10000:2.50},cost:{1000:1.54,3000:1.54,5000:1.54,10000:1.54}}
+};
+var DCFG = {costBlock:900,costDesign:300,sellBlock:1500,sellDesign:1000};
+var DCI = ['รับค่างานสกรีน','รับมัดจำ','รายรับอื่นๆ'];
+var DCE = ['ซื้อแก้ว','ซื้อฝา','ซื้อสี/น้ำมัน','ค่าขนส่ง','ค่าไฟ/น้ำ','ซื้ออุปกรณ์','ค่าเสื่อมเครื่อง','อื่นๆ'];
+
+/* ITEM CATEGORIES */
+var CATS = [
+  {id:'glass',  label:'แก้ว',         cls:'li-cat glass'},
+  {id:'lid',    label:'ฝา',           cls:'li-cat lid'},
+  {id:'screen', label:'ค่าสกรีน',     cls:'li-cat screen'},
+  {id:'block',  label:'ค่าบล็อก',     cls:'li-cat block'},
+  {id:'design', label:'ค่าออกแบบ',    cls:'li-cat design'},
+  {id:'other',  label:'อื่นๆ',        cls:'li-cat other'}
+];
+
+// ============================================================
+// STATE
+// ============================================================
+var prices={}, cfg={}, orders=[], ledger=[], catsInc=[], catsExp=[];
+var lFilter='all', lModalType='income', lEditId=null;
+var lineItems=[];   // current order line items
+var apCat='glass';  // current add-panel category
+var rcSelId=null;
+
+// ============================================================
+// STORAGE
+// ============================================================
+function jget(k,d){try{var v=localStorage.getItem(k);if(v)return JSON.parse(v);}catch(e){}return JSON.parse(JSON.stringify(d));}
+function jset(k,v){localStorage.setItem(k,JSON.stringify(v));}
+function loadAll(){
+  prices=jget('ss6_prices',DP); cfg=jget('ss6_cfg',DCFG);
+  orders=jget('ss6_orders',[]); ledger=jget('ss6_ledger',[]);
+  catsInc=jget('ss6_ci',DCI); catsExp=jget('ss6_ce',DCE);
+}
+
+// ============================================================
+// UTIL
+// ============================================================
+function fmt(n){return Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtB(n){return '฿'+fmt(n);}
+function today(){
+  var d=new Date(),y=d.getFullYear();
+  var m=d.getMonth()<9?'0'+(d.getMonth()+1):''+(d.getMonth()+1);
+  var dd=d.getDate()<10?'0'+d.getDate():''+d.getDate();
+  return y+'-'+m+'-'+dd;
+}
+function thisMonth(){
+  var d=new Date(),y=d.getFullYear();
+  var m=d.getMonth()<9?'0'+(d.getMonth()+1):''+(d.getMonth()+1);
+  return y+'-'+m;
+}
+function genId(){return 'ID'+Date.now()+Math.floor(Math.random()*999);}
+function toast(msg,type){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast on '+(type==='err'?'err':'ok');
+  setTimeout(function(){t.className='toast';},2600);
+}
+function getTier(qty){
+  var T=[1000,3000,5000,10000],t=T[0];
+  for(var i=0;i<T.length;i++){if(qty>=T[i])t=T[i];}
+  return t;
+}
+function fval(id){return parseFloat(document.getElementById(id).value)||0;}
+function sval(id){return document.getElementById(id).value||'';}
+function setCat(id){
+  apCat=id;
+  var chips=document.querySelectorAll('.chip');
+  for(var i=0;i<chips.length;i++) chips[i].className='chip'+(chips[i].getAttribute('data-cat')===id?' on':'');
+  apAutoPrice();
+}
+function catCls(id){for(var i=0;i<CATS.length;i++){if(CATS[i].id===id)return CATS[i].cls;}return 'li-cat other';}
+function catLabel(id){for(var i=0;i<CATS.length;i++){if(CATS[i].id===id)return CATS[i].label;}return 'อื่นๆ';}
+
+// ============================================================
+// PAGE NAV
+// ============================================================
+var PAGES=['order','ledger','history','report','receipt','settings'];
+function goPage(id){
+  for(var i=0;i<PAGES.length;i++){
+    var pg=document.getElementById('pg-'+PAGES[i]);
+    var nb=document.querySelectorAll('.ntab')[i];
+    if(pg) pg.className='pg'+(PAGES[i]===id?' on':'');
+    if(nb) nb.className='ntab'+(PAGES[i]===id?' on':'');
+  }
+  if(id==='ledger')  renderL();
+  if(id==='history') renderH();
+  if(id==='report')  renderRDay();
+  if(id==='receipt') {renderRcList(); closeRcEditor();}
+  if(id==='settings') renderSettings();
+}
+
+// ============================================================
+// ADD PANEL — category chips + auto price
+// ============================================================
+function renderCatChips(){
+  var html='';
+  for(var i=0;i<CATS.length;i++){
+    html+='<button class="chip'+(CATS[i].id===apCat?' on':'')+'" data-cat="'+CATS[i].id+'" onclick="setCat(\''+CATS[i].id+'\')">'
+      +CATS[i].label+'</button>';
+  }
+  document.getElementById('cat-chips').innerHTML=html;
+}
+
+function toggleAddPanel(){
+  var p=document.getElementById('add-panel');
+  if(p.style.display==='none'){
+    p.style.display='';
+    renderCatChips();
+    apAutoPrice();
+  } else {
+    p.style.display='none';
+  }
+}
+
+function apAutoPrice(){
+  var qty=parseInt(document.getElementById('ap-qty').value)||1;
+  var sh=document.getElementById('ap-sell-hint'), ch=document.getElementById('ap-cost-hint');
+  sh.textContent=''; ch.textContent='';
+  document.getElementById('ap-name').placeholder='';
+  document.getElementById('ap-unit').value='ใบ';
+
+  if(apCat==='glass'){
+    document.getElementById('ap-name').placeholder='เช่น แก้ว PET 16oz';
+    // find best match key
+    var keys=Object.keys(prices), tier=getTier(qty);
+    if(keys.length>0){
+      var k=keys[2]||keys[0]; // default P98_16
+      var sp=prices[k].sell[tier]||0, cp=prices[k].cost[tier]||0;
+      document.getElementById('ap-sell').value=sp.toFixed(2);
+      document.getElementById('ap-cost').value=cp.toFixed(2);
+      sh.textContent='ราคาตาม tier '+qty.toLocaleString()+' ใบ';
+    }
+  } else if(apCat==='lid'){
+    document.getElementById('ap-name').placeholder='เช่น ฝาโดม, ฝายกดื่ม';
+    document.getElementById('ap-sell').value='0.50';
+    document.getElementById('ap-cost').value='0.25';
+  } else if(apCat==='block'){
+    document.getElementById('ap-name').placeholder='ค่าบล็อก';
+    document.getElementById('ap-unit').value='ชุด';
+    document.getElementById('ap-qty').value='1';
+    document.getElementById('ap-sell').value=(cfg.sellBlock||1500).toFixed(2);
+    document.getElementById('ap-cost').value=(cfg.costBlock||900).toFixed(2);
+    sh.textContent='ตั้งค่าไว้: ฿'+(cfg.sellBlock||1500);
+    ch.textContent='ต้นทุน: ฿'+(cfg.costBlock||900);
+  } else if(apCat==='design'){
+    document.getElementById('ap-name').placeholder='ค่าออกแบบ';
+    document.getElementById('ap-unit').value='ชุด';
+    document.getElementById('ap-qty').value='1';
+    document.getElementById('ap-sell').value=(cfg.sellDesign||1000).toFixed(2);
+    document.getElementById('ap-cost').value=(cfg.costDesign||300).toFixed(2);
+    sh.textContent='ตั้งค่าไว้: ฿'+(cfg.sellDesign||1000);
+    ch.textContent='ต้นทุน: ฿'+(cfg.costDesign||300);
+  } else if(apCat==='screen'){
+    document.getElementById('ap-name').placeholder='ค่าสกรีน (ถ้าคิดแยก)';
+    document.getElementById('ap-sell').value='0';
+    document.getElementById('ap-cost').value='0';
+  } else {
+    document.getElementById('ap-name').placeholder='ระบุชื่อรายการ';
+    document.getElementById('ap-unit').value='ชิ้น';
+    document.getElementById('ap-qty').value='1';
+    document.getElementById('ap-sell').value='0';
+    document.getElementById('ap-cost').value='0';
+  }
+  apCalc();
+}
+
+function apCalc(){
+  var qty=parseInt(document.getElementById('ap-qty').value)||1;
+  var sell=fval('ap-sell'), cost=fval('ap-cost');
+  var ts=sell*qty, tc=cost*qty;
+  document.getElementById('ap-total').textContent=fmtB(ts)+' / '+fmtB(tc);
+}
+
+function addLineItem(){
+  var name=document.getElementById('ap-name').value.trim();
+  if(!name){toast('กรุณาระบุชื่อรายการ','err');return;}
+  var qty=parseInt(document.getElementById('ap-qty').value)||1;
+  var unit=document.getElementById('ap-unit').value||'ใบ';
+  var sell=fval('ap-sell'), cost=fval('ap-cost');
+  lineItems.push({id:genId(),cat:apCat,name:name,qty:qty,unit:unit,sellPU:sell,costPU:cost,
+    totalSell:sell*qty, totalCost:cost*qty});
+  renderLineItems(); calcSum();
+  // reset name only
+  document.getElementById('ap-name').value='';
+  document.getElementById('add-panel').style.display='none';
+}
+
+function removeLineItem(id){
+  lineItems=lineItems.filter(function(x){return x.id!==id;});
+  renderLineItems(); calcSum();
+}
+
+function renderLineItems(){
+  var empty=document.getElementById('li-empty');
+  var tbl=document.getElementById('li-table');
+  if(!lineItems.length){empty.style.display='';tbl.style.display='none';return;}
+  empty.style.display='none'; tbl.style.display='';
+  var totSell=0, totCost=0, html='';
+  for(var i=0;i<lineItems.length;i++){
+    var it=lineItems[i];
+    totSell+=it.totalSell; totCost+=it.totalCost;
+    html+='<tr>'
+      +'<td><span class="'+catCls(it.cat)+'">'+catLabel(it.cat)+'</span> '+it.name+'</td>'
+      +'<td>'+it.qty.toLocaleString()+' '+it.unit+'</td>'
+      +'<td>'+fmtB(it.totalSell)+'<br><span style="font-size:10px;color:var(--gray)">'+it.sellPU.toFixed(2)+'/'+it.unit+'</span></td>'
+      +'<td style="color:var(--red)">'+fmtB(it.totalCost)+'</td>'
+      +'<td style="text-align:center"><button class="btn btn-red btn-sm" onclick="removeLineItem(\''+it.id+'\')">&#x2715;</button></td>'
+      +'</tr>';
+  }
+  document.getElementById('li-tbody').innerHTML=html;
+  document.getElementById('li-tfoot').innerHTML=
+    '<tr style="background:var(--cream)">'
+    +'<td colspan="2" style="font-weight:700;font-size:13px">รวมทั้งหมด</td>'
+    +'<td style="font-weight:700;color:var(--green)">'+fmtB(totSell)+'</td>'
+    +'<td style="font-weight:700;color:var(--red)">'+fmtB(totCost)+'</td>'
+    +'<td></td></tr>';
+}
+
+// ============================================================
+// CALC SUMMARY
+// ============================================================
+function calcSum(){
+  var totSell=0, totCost=0;
+  for(var i=0;i<lineItems.length;i++){totSell+=lineItems[i].totalSell; totCost+=lineItems[i].totalCost;}
+  var dAmt=fval('disc-amt'), dType=sval('disc-type');
+  var discV=dAmt>0?(dType==='pct'?totSell*(dAmt/100):dAmt):0;
+  var netRev=totSell-discV;
+  var prof=netRev-totCost, pct=netRev>0?(prof/netRev*100):0;
+
+  var ds=document.getElementById('disc-show');
+  ds.textContent=discV>0?('- '+fmtB(discV)+(dType==='pct'?' ('+dAmt+'%)':'')):'';
+
+  // build per-category lines
+  var catTotals={};
+  for(var j=0;j<lineItems.length;j++){
+    var c=lineItems[j].cat;
+    if(!catTotals[c])catTotals[c]=0;
+    catTotals[c]+=lineItems[j].totalSell;
+  }
+  var linesHtml='';
+  for(var cat in catTotals){
+    linesHtml+='<div class="sr"><span class="slbl">'+catLabel(cat)+'</span><span>'+fmtB(catTotals[cat])+'</span></div>';
+  }
+  document.getElementById('sum-lines').innerHTML=linesHtml;
+  document.getElementById('s-rev').textContent=fmtB(netRev);
+  document.getElementById('s-tc').textContent=fmtB(totCost);
+  document.getElementById('s-prof').textContent=(prof>=0?'+':'')+fmtB(prof);
+  document.getElementById('s-pct').textContent=pct.toFixed(1)+'%';
+  document.getElementById('s-profrow').className='sr '+(prof>=0?'pos':'neg');
+}
+
+// ============================================================
+// SAVE ORDER
+// ============================================================
+function saveOrder(){
+  var name=document.getElementById('o-name').value.trim();
+  if(!name){toast('กรุณากรอกชื่อลูกค้า','err');return;}
+  if(!lineItems.length){toast('กรุณาเพิ่มรายการอย่างน้อย 1 รายการ','err');return;}
+  var totSell=0, totCost=0;
+  for(var i=0;i<lineItems.length;i++){totSell+=lineItems[i].totalSell; totCost+=lineItems[i].totalCost;}
+  var dAmt=fval('disc-amt'), dType=sval('disc-type');
+  var discV=dAmt>0?(dType==='pct'?totSell*(dAmt/100):dAmt):0;
+  var netRev=totSell-discV, prof=netRev-totCost;
+  var oDate=sval('o-date')||today();
+  orders.push({
+    id:genId(), date:oDate, ts:Date.now(),
+    customerName:name, status:sval('o-status'),
+    note:document.getElementById('o-note').value,
+    lineItems:JSON.parse(JSON.stringify(lineItems)),
+    grossRevenue:totSell, discount:discV, discType:dType,
+    totalRevenue:netRev, totalCost:totCost, profit:prof
+  });
+  jset('ss6_orders',orders);
+  toast('บันทึกออเดอร์แล้ว','ok');
+  lineItems=[];
+  document.getElementById('o-name').value='';
+  document.getElementById('o-note').value='';
+  document.getElementById('disc-amt').value='0';
+  document.getElementById('add-panel').style.display='none';
+  renderLineItems(); calcSum();
+  renderH(); renderRDay(); renderRMonth();
+}
+
+// ============================================================
+// LEDGER
+// ============================================================
+function setLF(f){
+  lFilter=f;
+  document.getElementById('fb-all').className='fbtn'+(f==='all'?' fon-all':'');
+  document.getElementById('fb-inc').className='fbtn'+(f==='income'?' fon-inc':'');
+  document.getElementById('fb-exp').className='fbtn'+(f==='expense'?' fon-exp':'');
+  renderL();
+}
+function renderL(){
+  var selM=sval('l-month');
+  var all=selM?ledger.filter(function(x){return x.date&&x.date.substring(0,7)===selM;}):ledger.slice();
+  var totI=0,totE=0;
+  for(var i=0;i<all.length;i++){if(all[i].ltype==='income')totI+=all[i].amount||0;else totE+=all[i].amount||0;}
+  var net=totI-totE,nc=net>=0?'var(--green)':'var(--red)';
+  document.getElementById('l-stats').innerHTML=
+    '<div class="scard g"><div class="slabel">รายรับ</div><div class="sval" style="color:var(--green)">'+fmtB(totI)+'</div></div>'+
+    '<div class="scard r"><div class="slabel">รายจ่าย</div><div class="sval" style="color:var(--red)">'+fmtB(totE)+'</div></div>'+
+    '<div class="scard"><div class="slabel">คงเหลือ</div><div class="sval" style="color:'+nc+'">'+fmtB(net)+'</div></div>'+
+    '<div class="scard b"><div class="slabel">รายการ</div><div class="sval">'+all.length+'</div></div>';
+  var fl=lFilter==='all'?all:all.filter(function(x){return x.ltype===lFilter;});
+  fl=fl.slice().sort(function(a,b){return b.ts-a.ts;});
+  if(!fl.length){document.getElementById('l-list').innerHTML='<div class="empty"><div class="ico">&#x1F4CB;</div><p>ไม่มีรายการ</p></div>';return;}
+  var html='';
+  for(var j=0;j<fl.length;j++){
+    var it=fl[j],isI=it.ltype==='income';
+    html+='<div class="litem"><div class="lico '+(isI?'inc':'exp')+'">'+(isI?'&#x1F4B9;':'&#x1F4B8;')+'</div>'
+      +'<div class="lbody"><div class="lname">'+it.name+'</div>'
+      +'<div class="lmeta">'+(it.cat||'')+(it.note?' · '+it.note:'')+'</div>'
+      +'<div class="lmeta">'+it.date+'</div></div>'
+      +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">'
+      +'<div class="lamt '+(isI?'inc':'exp')+'">'+(isI?'+':'-')+fmtB(it.amount)+'</div>'
+      +'<div style="display:flex;gap:4px">'
+      +'<button class="btn btn-gray btn-sm" onclick="openLM(\''+it.id+'\')">&#x270F;</button>'
+      +'<button class="btn btn-red btn-sm" onclick="delL(\''+it.id+'\')">&#x1F5D1;</button>'
+      +'</div></div></div>';
+  }
+  document.getElementById('l-list').innerHTML=html;
+}
+function setMT(t){
+  lModalType=t;
+  document.getElementById('lm-inc').className='fbtn'+(t==='income'?' fon-inc':'');
+  document.getElementById('lm-exp').className='fbtn'+(t==='expense'?' fon-exp':'');
+  fillCats();
+}
+function fillCats(){
+  var sel=document.getElementById('lm-cat');if(!sel)return;
+  sel.innerHTML='';
+  var list=lModalType==='income'?catsInc:catsExp;
+  for(var i=0;i<list.length;i++){var o=document.createElement('option');o.value=list[i];o.textContent=list[i];sel.appendChild(o);}
+}
+function openLM(id){
+  lEditId=id||null;
+  document.getElementById('l-mtitle').textContent=id?'&#x270F; แก้ไขรายการ':'+ เพิ่มรายการ';
+  document.getElementById('lm-name').value=''; document.getElementById('lm-amt').value='0';
+  document.getElementById('lm-date').value=today(); document.getElementById('lm-note').value='';
+  lModalType='income'; setMT('income');
+  if(id){
+    for(var i=0;i<ledger.length;i++){
+      if(ledger[i].id===id){
+        var x=ledger[i]; lModalType=x.ltype||'income'; setMT(lModalType);
+        document.getElementById('lm-name').value=x.name||'';
+        document.getElementById('lm-amt').value=x.amount||0;
+        document.getElementById('lm-date').value=x.date||today();
+        document.getElementById('lm-note').value=x.note||'';
+        document.getElementById('lm-cat').value=x.cat||'';
+        break;
+      }
+    }
+  }
+  document.getElementById('l-modal').className='overlay on';
+}
+function closeLM(){document.getElementById('l-modal').className='overlay';lEditId=null;}
+function saveL(){
+  var name=document.getElementById('lm-name').value.trim();
+  if(!name){toast('กรุณากรอกชื่อรายการ','err');return;}
+  var amt=fval('lm-amt'),date=sval('lm-date')||today(),cat=sval('lm-cat'),note=document.getElementById('lm-note').value||'';
+  if(lEditId){
+    for(var i=0;i<ledger.length;i++){
+      if(ledger[i].id===lEditId){
+        ledger[i].name=name;ledger[i].amount=amt;ledger[i].date=date;
+        ledger[i].cat=cat;ledger[i].note=note;ledger[i].ltype=lModalType;break;
+      }
+    }
+    toast('แก้ไขแล้ว','ok');
+  } else {
+    ledger.push({id:genId(),ltype:lModalType,name:name,amount:amt,date:date,cat:cat,note:note,ts:Date.now()});
+    toast('เพิ่มรายการแล้ว','ok');
+  }
+  jset('ss6_ledger',ledger); closeLM(); renderL(); renderRDay(); renderRMonth();
+}
+function delL(id){
+  if(!confirm('ลบรายการนี้?'))return;
+  ledger=ledger.filter(function(x){return x.id!==id;});
+  jset('ss6_ledger',ledger); renderL(); renderRDay(); renderRMonth();
+  toast('ลบแล้ว','ok');
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function renderH(){
+  var sel=sval('h-month');
+  var list=orders.slice().sort(function(a,b){return b.ts-a.ts;});
+  if(sel)list=list.filter(function(o){return o.date&&o.date.substring(0,7)===sel;});
+  if(!list.length){document.getElementById('h-list').innerHTML='<div class="empty"><div class="ico">&#x1F4CB;</div><p>ไม่มีออเดอร์'+(sel?' ในเดือนนี้':'')+'</p></div>';return;}
+  var html='';
+  for(var i=0;i<list.length;i++) html+=oHTML(list[i]);
+  document.getElementById('h-list').innerHTML=html;
+}
+function oHTML(o){
+  var pc=o.profit>=0?'var(--green)':'var(--red)';
+  var itemLines='';
+  if(o.lineItems&&o.lineItems.length){
+    for(var i=0;i<o.lineItems.length;i++){
+      var it=o.lineItems[i];
+      itemLines+='<div class="hrow"><span><span class="'+catCls(it.cat)+'">'+catLabel(it.cat)+'</span> '+it.name+' ('+it.qty.toLocaleString()+' '+it.unit+')</span><span>'+fmtB(it.totalSell)+'</span></div>';
+    }
+  }
+  var discLine=o.discount&&o.discount>0?'<div class="hrow"><span style="color:var(--gray)">ส่วนลด</span><span style="color:var(--red)">- '+fmtB(o.discount)+'</span></div>':'';
+  return '<div class="hitem"><div class="hhead">'
+    +'<div><div class="hname">'+o.customerName+'</div><div class="hmeta">'+o.id+' · '+o.date+'</div></div>'
+    +'<div style="text-align:right"><span class="badge bg-g">ออเดอร์</span>'
+    +'<div style="font-size:15px;font-weight:700;color:'+pc+';margin-top:3px">'+(o.profit>=0?'+':'')+fmtB(o.profit)+'</div></div>'
+    +'</div>'
+    +itemLines
+    +discLine
+    +'<div class="hrow" style="margin-top:3px"><span style="color:var(--gray)">รายรับสุทธิ</span><span style="color:var(--green);font-weight:700">'+fmtB(o.totalRevenue)+'</span></div>'
+    +'<div class="hrow"><span style="color:var(--gray)">ต้นทุน</span><span style="color:var(--red)">'+fmtB(o.totalCost)+'</span></div>'
+    +(o.note?'<div class="hrow"><span style="color:var(--gray)">หมายเหตุ</span><span>'+o.note+'</span></div>':'')
+    +'<div style="margin-top:8px;text-align:right"><button class="btn btn-red btn-sm" onclick="delOrder(\''+o.id+'\')">&#x1F5D1; ลบ</button></div>'
+    +'</div>';
+}
+function delOrder(id){
+  if(!confirm('ลบออเดอร์นี้?'))return;
+  orders=orders.filter(function(o){return o.id!==id;});
+  jset('ss6_orders',orders); renderH(); renderRDay(); renderRMonth();
+  toast('ลบออเดอร์แล้ว','ok');
+}
+function clearOrders(){
+  if(!confirm('ลบออเดอร์ทั้งหมด?'))return;
+  orders=[]; jset('ss6_orders',orders); renderH(); toast('ล้างแล้ว','ok');
+}
+
+// ============================================================
+// REPORT
+// ============================================================
+function switchR(m){
+  document.getElementById('r-day').style.display  =m==='day'  ?'':'none';
+  document.getElementById('r-month').style.display=m==='month'?'':'none';
+  document.getElementById('rb-day').className  ='tbtn'+(m==='day'  ?' on':'');
+  document.getElementById('rb-month').className='tbtn'+(m==='month'?' on':'');
+}
+function statCards(ords,ldgs){
+  var rv=0,ct=0,pf=0;
+  for(var i=0;i<ords.length;i++){rv+=ords[i].totalRevenue||0;ct+=ords[i].totalCost||0;pf+=ords[i].profit||0;}
+  var li=0,le=0;
+  for(var j=0;j<ldgs.length;j++){if(ldgs[j].ltype==='income')li+=ldgs[j].amount||0;else le+=ldgs[j].amount||0;}
+  var pct=rv>0?(pf/rv*100).toFixed(1):'0.0', pc=pf>=0?'var(--green)':'var(--red)';
+  return '<div class="sgrid">'
+    +'<div class="scard g"><div class="slabel">รายรับออเดอร์</div><div class="sval">'+fmtB(rv)+'</div><div class="ssub">'+ords.length+' ออเดอร์</div></div>'
+    +'<div class="scard r"><div class="slabel">ต้นทุนออเดอร์</div><div class="sval">'+fmtB(ct)+'</div></div>'
+    +'<div class="scard"><div class="slabel">กำไรออเดอร์</div><div class="sval" style="color:'+pc+'">'+fmtB(pf)+'</div><div class="ssub">'+pct+'%</div></div>'
+    +'<div class="scard b"><div class="slabel">รายจ่ายอื่น</div><div class="sval" style="color:var(--red)">'+fmtB(le)+'</div><div class="ssub">รายรับอื่น '+fmtB(li)+'</div></div>'
+    +'</div>';
+}
+function renderRDay(){
+  var d=sval('r-ddate'), el=document.getElementById('r-dcontent');
+  if(!d){el.innerHTML='<div class="empty"><div class="ico">&#x1F4C5;</div><p>เลือกวันที่</p></div>';return;}
+  var fo=orders.filter(function(o){return o.date===d;}),fl=ledger.filter(function(x){return x.date===d;});
+  var html=statCards(fo,fl);
+  if(fo.length){html+='<div class="card"><div class="ctitle">ออเดอร์</div>';for(var i=0;i<fo.length;i++)html+=oHTML(fo[i]);html+='</div>';}
+  if(fl.length){
+    html+='<div class="card"><div class="ctitle">รายรับ-จ่าย</div>';
+    for(var j=0;j<fl.length;j++){var x=fl[j],isI=x.ltype==='income';html+='<div class="hrow" style="padding:6px 0;border-bottom:1px solid var(--border)"><span>'+(isI?'&#x1F4B9;':'&#x1F4B8;')+' '+x.name+(x.cat?' ('+x.cat+')':'')+'</span><span style="font-weight:700;color:'+(isI?'var(--green)':'var(--red)')+'">'+(isI?'+':'-')+fmtB(x.amount)+'</span></div>';}
+    html+='</div>';
+  }
+  if(!fo.length&&!fl.length) html+='<div class="empty"><div class="ico">&#x1F4CB;</div><p>ไม่มีรายการ</p></div>';
+  el.innerHTML=html;
+}
+function renderRMonth(){
+  var m=sval('r-mdate'), el=document.getElementById('r-mcontent');
+  if(!m){el.innerHTML='<div class="empty"><div class="ico">&#x1F4C5;</div><p>เลือกเดือน</p></div>';return;}
+  var fo=orders.filter(function(o){return o.date&&o.date.substring(0,7)===m;}),fl=ledger.filter(function(x){return x.date&&x.date.substring(0,7)===m;});
+  var html=statCards(fo,fl);
+  if(fl.length){
+    var cm={};
+    for(var i=0;i<fl.length;i++){var c=fl[i].cat||'อื่นๆ';if(!cm[c])cm[c]={inc:0,exp:0};if(fl[i].ltype==='income')cm[c].inc+=fl[i].amount||0;else cm[c].exp+=fl[i].amount||0;}
+    html+='<div class="card"><div class="ctitle">รายจ่ายตามหมวดหมู่</div>';
+    for(var cat in cm){if(cm[cat].exp>0)html+='<div class="hrow" style="padding:6px 0;border-bottom:1px solid var(--border)"><span>'+cat+'</span><span style="color:var(--red);font-weight:600">'+fmtB(cm[cat].exp)+'</span></div>';}
+    html+='</div>';
+  }
+  var dm={};
+  for(var k=0;k<fo.length;k++){var dd=fo[k].date;if(!dm[dd])dm[dd]={r:0,c:0,p:0,n:0};dm[dd].r+=fo[k].totalRevenue||0;dm[dd].c+=fo[k].totalCost||0;dm[dd].p+=fo[k].profit||0;dm[dd].n++;}
+  var days=[];for(var d in dm)days.push(d);days.sort().reverse();
+  if(days.length){
+    html+='<div class="card"><div class="ctitle">สรุปรายวัน</div><div class="twrap"><table class="tbl"><thead><tr><th>วันที่</th><th>รายการ</th><th>รายรับ</th><th>ต้นทุน</th><th>กำไร</th></tr></thead><tbody>';
+    for(var n=0;n<days.length;n++){var dy=days[n],v=dm[dy];html+='<tr><td>'+dy+'</td><td>'+v.n+'</td><td style="color:var(--green)">'+fmtB(v.r)+'</td><td style="color:var(--red)">'+fmtB(v.c)+'</td><td style="color:'+(v.p>=0?'var(--green)':'var(--red)')+';font-weight:700">'+(v.p>=0?'+':'')+fmtB(v.p)+'</td></tr>';}
+    html+='</tbody></table></div></div>';
+  }
+  el.innerHTML=html;
+}
+
+// ============================================================
+// RECEIPT
+// ============================================================
+function renderRcList(){
+  var selM=sval('rc-month'),srch=document.getElementById('rc-search').value.trim().toLowerCase();
+  var list=orders.slice().sort(function(a,b){return b.ts-a.ts;});
+  if(selM)list=list.filter(function(o){return o.date&&o.date.substring(0,7)===selM;});
+  if(srch)list=list.filter(function(o){return (o.customerName||'').toLowerCase().indexOf(srch)>-1;});
+  if(!list.length){document.getElementById('rc-list').innerHTML='<div class="empty"><div class="ico">&#x1F9FE;</div><p>ไม่มีออเดอร์</p></div>';return;}
+  var html='';
+  for(var i=0;i<list.length;i++){
+    var o=list[i],on=o.id===rcSelId?' on':'';
+    var items=o.lineItems&&o.lineItems.length?o.lineItems.length+' รายการ':'';
+    html+='<div class="rsel'+on+'" onclick="selRc(\''+o.id+'\')">'
+      +'<div><div class="rsname">'+o.customerName+'</div><div class="rsmeta">'+o.date+(items?' | '+items:'')+'</div></div>'
+      +'<div class="rsamt">'+fmtB(o.totalRevenue)+'</div></div>';
+  }
+  document.getElementById('rc-list').innerHTML=html;
+}
+function selRc(id){
+  rcSelId=id;
+  for(var i=0;i<orders.length;i++){
+    if(orders[i].id===id){
+      document.getElementById('rc-buyer').value=orders[i].customerName||'';
+      document.getElementById('rc-phone').value='';
+      document.getElementById('rc-remark').value='';
+      break;
+    }
+  }
+  document.getElementById('rc-editor').style.display='';
+  buildRcpt();
+  renderRcList();
+}
+function closeRcEditor(){
+  rcSelId=null;
+  document.getElementById('rc-editor').style.display='none';
+  renderRcList();
+}
+function buildRcpt(){
+  if(!rcSelId)return;
+  var o=null;
+  for(var i=0;i<orders.length;i++){if(orders[i].id===rcSelId){o=orders[i];break;}}
+  if(!o)return;
+  var buyer=document.getElementById('rc-buyer').value||o.customerName;
+  var phone=document.getElementById('rc-phone').value;
+  var remark=document.getElementById('rc-remark').value;
+  var rcno='RCP-'+o.id.substring(2,10).toUpperCase();
+  var itemLines='';
+  if(o.lineItems&&o.lineItems.length){
+    for(var j=0;j<o.lineItems.length;j++){
+      var it=o.lineItems[j];
+      itemLines+='<div class="rcpt-row"><span style="padding-left:8px">'+it.name+' ('+it.qty.toLocaleString()+' '+it.unit+')</span><span>'+fmtB(it.totalSell)+'</span></div>';
+    }
+  }
+  var discLine=o.discount&&o.discount>0?'<div class="rcpt-row disc"><span>ส่วนลด</span><span>- '+fmtB(o.discount)+'</span></div>':'';
+  var phoneLine=phone?'<div style="font-size:11px;color:#6b7280">&#x260E; '+phone+'</div>':'';
+  var remarkLine=remark?'<div class="rcpt-row" style="color:#92400e;font-size:12px;margin-top:3px">&#x1F4DD; '+remark+'</div>':'';
+  var html='<div class="rcpt">'
+    +'<div class="rcpt-center"><div class="rcpt-brand">SOL\'N SCREEN</div>'
+    +'<div class="rcpt-sub">Packaging | EST. 2023</div>'
+    +'<div class="rcpt-sub" style="margin-top:5px;font-weight:600">ใบเสร็จรับเงิน</div></div>'
+    +'<hr class="rcpt-hr">'
+    +'<div class="rcpt-row bold"><span>เลขที่</span><span>'+rcno+'</span></div>'
+    +'<div class="rcpt-row"><span>วันที่ออก</span><span>'+today()+'</span></div>'
+    +'<div class="rcpt-row"><span>วันที่ออเดอร์</span><span>'+o.date+'</span></div>'
+    +'<hr class="rcpt-hr">'
+    +'<div class="rcpt-row bold"><span>ลูกค้า</span><span>'+buyer+'</span></div>'
+    +phoneLine
+    +'<hr class="rcpt-hr">'
+    +'<div style="font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:5px">รายการ</div>'
+    +itemLines
+    +remarkLine
+    +'<hr class="rcpt-hr">'
+    +discLine
+    +'<div class="rcpt-row total"><span>รวมทั้งสิ้น</span><span>'+fmtB(o.totalRevenue)+'</span></div>'
+    +'<hr class="rcpt-hr">'
+    +'<div class="rcpt-footer">ขอบคุณที่ใช้บริการ Sol\'n Screen Packaging<br>สอบถามเพิ่มเติมติดต่อผ่านช่องทางออนไลน์</div>'
+    +'<div class="rcpt-no">'+o.id+'</div>'
+    +'</div>';
+  document.getElementById('rc-preview').innerHTML=html;
+}
+function doPrint(){
+  if(!rcSelId){toast('กรุณาเลือกออเดอร์ก่อน','err');return;}
+  var pz=document.getElementById('print-zone');
+  pz.innerHTML=document.getElementById('rc-preview').innerHTML;
+  pz.style.display='block';
+  window.print();
+  pz.style.display='none';
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function renderSettings(){
+  var keys=Object.keys(prices),T=[1000,3000,5000,10000],html='';
+  for(var k=0;k<keys.length;k++){
+    var key=keys[k],p=prices[key];
+    html+='<div style="margin-bottom:14px"><div style="font-weight:700;font-size:12px;margin-bottom:6px">'+p.name+'</div>'
+      +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px">';
+    for(var t=0;t<T.length;t++) html+='<div class="fld"><label>'+T[t].toLocaleString()+'</label><input type="number" step="0.01" id="ps_'+key+'_'+T[t]+'" value="'+(p.sell[T[t]]||0)+'"></div>';
+    html+='</div></div>';
+  }
+  document.getElementById('price-settings').innerHTML=html;
+  document.getElementById('cfg-block').value     =cfg.costBlock     ||900;
+  document.getElementById('cfg-design').value    =cfg.costDesign    ||300;
+  document.getElementById('cfg-block-sell').value=cfg.sellBlock     ||1500;
+  document.getElementById('cfg-design-sell').value=cfg.sellDesign   ||1000;
+  renderCatList();
+}
+function renderCatList(){
+  var html='<div style="font-size:11px;color:var(--gray);margin-bottom:6px;font-weight:600">หมวดรายจ่าย</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px">';
+  for(var i=0;i<catsExp.length;i++) html+='<div style="display:flex;align-items:center;gap:4px;background:var(--cream);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:12px">'+catsExp[i]+'<button style="background:none;border:none;cursor:pointer;color:var(--red);padding:0 0 0 4px" onclick="removeCat(\''+catsExp[i]+'\')">&#x2715;</button></div>';
+  html+='</div>';
+  document.getElementById('cat-area').innerHTML=html;
+}
+function addCat(){
+  var v=document.getElementById('new-cat').value.trim();if(!v)return;
+  if(catsExp.indexOf(v)===-1)catsExp.push(v);
+  jset('ss6_ce',catsExp);renderCatList();document.getElementById('new-cat').value='';
+  toast('เพิ่มหมวดหมู่แล้ว','ok');
+}
+function removeCat(name){catsExp=catsExp.filter(function(c){return c!==name;});jset('ss6_ce',catsExp);renderCatList();}
+function savePrices(){
+  var keys=Object.keys(prices),T=[1000,3000,5000,10000];
+  for(var k=0;k<keys.length;k++) for(var t=0;t<T.length;t++){var el=document.getElementById('ps_'+keys[k]+'_'+T[t]);if(el)prices[keys[k]].sell[T[t]]=parseFloat(el.value)||0;}
+  jset('ss6_prices',prices);
+  toast('บันทึกราคาแล้ว','ok');
+}
+function saveCfg(){
+  cfg.costBlock   =fval('cfg-block');    cfg.costDesign  =fval('cfg-design');
+  cfg.sellBlock   =fval('cfg-block-sell');cfg.sellDesign  =fval('cfg-design-sell');
+  jset('ss6_cfg',cfg);
+  toast('บันทึกตั้งค่าแล้ว','ok');
+}
+function exportD(){
+  var data={orders:orders,ledger:ledger,prices:prices,cfg:cfg,catsInc:catsInc,catsExp:catsExp,at:new Date().toISOString()};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='solnscreen_'+today()+'.json';a.click();URL.revokeObjectURL(url);
+}
+function importD(event){
+  var file=event.target.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var data=JSON.parse(e.target.result);
+      if(data.orders){orders=data.orders;jset('ss6_orders',orders);}
+      if(data.ledger){ledger=data.ledger;jset('ss6_ledger',ledger);}
+      if(data.prices){prices=data.prices;jset('ss6_prices',prices);}
+      if(data.cfg){cfg=data.cfg;jset('ss6_cfg',cfg);}
+      if(data.catsInc)catsInc=data.catsInc;
+      if(data.catsExp){catsExp=data.catsExp;jset('ss6_ce',catsExp);}
+      toast('นำเข้าสำเร็จ','ok');
+    }catch(err){toast('ไฟล์ไม่ถูกต้อง','err');}
+  };
+  reader.readAsText(file);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+(function(){
+  loadAll();
+  var d=today(),m=thisMonth();
+  document.getElementById('o-date').value=d;
+  document.getElementById('lm-date').value=d;
+  document.getElementById('l-month').value=m;
+  document.getElementById('h-month').value=m;
+  document.getElementById('r-ddate').value=d;
+  document.getElementById('r-mdate').value=m;
+  document.getElementById('rc-month').value=m;
+  setMT('income');
+  calcSum();
+})();
+</script>
+</body>
+</html>
